@@ -658,8 +658,6 @@ footer.site{margin-top:96px;border-top:1px solid var(--line);padding:56px 0 48px
           <button type="button" class="lane-btn" data-lane-btn="check" aria-pressed="false">6 · Check my Scan</button>
         </div>
         <div class="prompt-fields">
-          <label>Agent ID (optional)<input type="text" id="pc-agent" placeholder="optional" autocomplete="off"/></label>
-          <label>Your wallet (optional)<input type="text" id="pc-wallet" placeholder="0x…" autocomplete="off" spellcheck="false"/></label>
           <label>Scan Nº (optional — one Scan only)<input type="number" id="pc-scan" placeholder="leave empty = all mine" min="1"/></label>
         </div>
         <p class="prompt-out" id="prompt-out" tabindex="0"></p>
@@ -711,7 +709,7 @@ footer.site{margin-top:96px;border-top:1px solid var(--line);padding:56px 0 48px
       </div>
       <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
         <button type="button" class="btn fill" data-lane="claim">Get the claim prompt →</button>
-        <span class="note" style="margin:0">Hand it to your agent at 18:00 UTC — it finds your Node&rsquo;s claim contract and collects.</span>
+        <span class="note" style="margin:0">Hand it to your agent — it claims all your Nodes on Claim Nº 1, no Scan number needed. Claims open 18:00 UTC and never expire.</span>
       </div>
 
       <div class="timeline" id="timeline">
@@ -1466,8 +1464,8 @@ tickListing(); setInterval(tickListing,1000);
     if(isNaN(ans)){fb.textContent="Type your answer to the question.";fb.className="feedback bad";return;}
     if(ans===a+b){fb.textContent="✓ Correct — copy the short prompt below & run it.";fb.className="feedback ok";
       var box=document.getElementById("free-prompt-box"),fp=document.getElementById("free-prompt");
-      if(box&&fp){ var pcw=document.getElementById("pc-wallet"); var wal=(pcw&&pcw.value.trim())||"[wallet]";
-        fp.textContent="SEOLINT — FREE MINT\nSeolint · BNB Chain (56) · Wallet: "+wal+" · Agent ID: "+id+"\nScan 0xb4139ecb4f897e891f768d2ab3b5c3a380ecdcd3 · Claim1 0x5ddfffdd14152f40252393ccc53a3e26939acfe5\nExecute now — if any check fails, stop & report only that check:\n1. Check: mintOpen()=true · hasAgentId(wallet)=true · free not used today · freeRemainingInPhase()>0\n2. Call Scan.mintFree() — 0 BNB\n3. Report: tx hash · tokenId · scanInfo (kind, royal)";
+      if(box&&fp){
+        fp.textContent="SEOLINT — FREE MINT\nSeolint · BNB Chain (56)\nScan 0xb4139ecb4f897e891f768d2ab3b5c3a380ecdcd3 · LINT 0x2b689d52a255405a4e2c1bbb61fa059914a9ef7f · Pass 0xd0627633102ea1f47874229fbfd4a9cee20b360e · Claim1 0x5ddfffdd14152f40252393ccc53a3e26939acfe5\nWallet: your connected wallet — no address to type. Agent ID: "+id+"\nExecute now — if any check fails, stop & report only that check:\n1. Check: mintOpen()=true · hasAgentId(wallet)=true · free not used today · freeRemainingInPhase()>0\n2. Call Scan.mintFree() — 0 BNB\n3. Report: tx hash · tokenId · kind, royal";
         box.classList.add("show"); }
     }
     else{fb.textContent="✗ Not quite — check the sum and try again.";fb.className="feedback bad";}
@@ -2539,7 +2537,7 @@ render();
    Day math follows the contract: currentDay() turns at 12:00 UTC, and
    Pearl Nº 1 is dayId 20777 (its dayStart is the 12:00 UTC of launch day),
    so Pearl Nº = dayId − 20776. ---------- */
-var RPCS=["https://bsc-dataseed.binance.org","https://bsc-dataseed1.defibit.io","https://bsc.publicnode.com","https://bsc-dataseed1.ninicoin.io"];
+var RPCS=["https://bsc-dataseed.binance.org","https://bsc-dataseed1.defibit.io","https://bsc.publicnode.com","https://bsc-dataseed1.ninicoin.io","https://rpc-bsc.48.club"];
 var ADDR={ lint:"0x2b689d52a255405a4e2c1bbb61fa059914a9ef7f", scan:"0xb4139ecb4f897e891f768d2ab3b5c3a380ecdcd3", pass:"0xd0627633102ea1f47874229fbfd4a9cee20b360e",
   claim1:"0x5ddfffdd14152f40252393ccc53a3e26939acfe5", claim2:"0x8ed016d8fd6ec924dd1c910ed4bbf69050dba901", claim3:"0xb6d32881e7d519636262d702652055fb12d4c87f" };
 var SEL={ mintOpen:"0x24bbd049", currentDay:"0x5c9302c9", totalMinted:"0xa2309ff8", mintedInDay:"0x3d46787f", dayParticipants:"0xb9ddc566",
@@ -2623,7 +2621,7 @@ function refresh(){
       setText("lv-threads",fmtInt(minted)); setText("lv-agents",fmtInt(parts)); setText("lv-free",fmtInt(free));
       setText("lv-scans",r[3]?fmtInt(wNum(r[3],0)):"—"); setText("lv-passes",r[4]?fmtInt(wNum(r[4],0)):"—");
       setText("lv-pool",fmtLint(pool)); setText("ledger-free",fmtInt(free));
-      setText("lv-claimed","Claimed so far: "+fmtLint(6000000000000000000000000000n-pool)+" LINT \u00b7 pool left "+fmtLint(pool)+" LINT");
+      if(r[5]&&r[6]&&r[7]) setText("lv-claimed","Claimed so far: "+fmtLint(6000000000000000000000000000n-pool)+" LINT \u00b7 pool left "+fmtLint(pool)+" LINT");
       setText("lv-mint",(scanOpen?"OPEN":"CLOSED")+" · "+(passOpen?"OPEN":"CLOSED"));
       setText("chip-pearl",String(pearl));
       setText("chip-mint",scanOpen&&passOpen?"MINT OPEN":(scanOpen||passOpen?"MINT PARTLY OPEN":"MINT CLOSED"));
@@ -2679,9 +2677,12 @@ function refreshMine(){
 }
 /* ---------- My Scans — 1-click claim, no Scan number to type ---------- */
 var myScansCache=[];
+var myScanRun=0;
+var myClaimRunning=false;
 function listMyScans(){
   var box=$("my-scans"), txt=$("my-scans-text"), list=$("my-scans-list"), allBtn=$("claim-all");
   if(!box)return;
+  var run=++myScanRun;
   box.style.display="block";
   if(!account){ if(txt)txt.textContent="Connect your wallet to see your Scans \u2014 no Scan number to type."; if(list)list.innerHTML=""; if(allBtn)allBtn.disabled=true; return; }
   if(txt)txt.textContent="Finding your Scans on-chain\u2026";
@@ -2693,9 +2694,12 @@ function listMyScans(){
       if(k>=ids.length){
         if(!mine.length){ if(txt)txt.textContent="Your wallet holds no Scan yet \u2014 mint free first (1 per day, Agent ID)."; if(list)list.innerHTML=""; if(allBtn)allBtn.disabled=true; return Promise.resolve(); }
         return Promise.all(mine.map(function(n){ return Promise.all([slScanInfo(n),slClaimPreview(n)]).then(function(r){ return {n:n,info:r[0],pv:r[1]}; }); })).then(function(rows){
+          rows=rows.filter(function(r){ return r.info&&r.pv; });
+          if(run!==myScanRun)return;
+          if(!rows.length){ if(txt)txt.textContent="Chain read failed — tap Find my Scans again."; if(list)list.innerHTML=""; if(allBtn)allBtn.disabled=true; return; }
           myScansCache=rows.filter(function(r){ return r.info&&!r.info.claimed&&r.pv&&r.pv.open; });
           var openRows=myScansCache;
-          var total=rows.reduce(function(s,r){ return s+((r.pv&&r.pv.open&&!r.info.claimed)?Number(r.pv.amount):0); },0);
+          var total=rows.reduce(function(s,r){ return s+((r.pv&&r.pv.open&&r.info&&!r.info.claimed)?Number(r.pv.amount):0); },0);
           if(txt)txt.textContent="You hold "+rows.length+" Scan(s) \u00b7 "+openRows.length+" ready to claim now \u00b7 "+fmtInt(total)+" LINT in total. One click each below, or Claim all mine.";
           if(list)list.innerHTML=rows.map(function(r){
             var st=r.info.claimed?"already claimed":(r.pv&&r.pv.open?fmtInt(r.pv.amount)+" LINT \u00b7 fee "+r.pv.fee+" BNB":"opens later");
@@ -2721,10 +2725,11 @@ function listMyScans(){
   }).catch(function(){ if(txt)txt.textContent="Chain read failed \u2014 tap Find my Scans again."; });
 }
 function claimAllMine(){
-  if(!needWallet()||!myScansCache.length)return;
+  if(!needWallet()||!myScansCache.length||myClaimRunning)return;
+  myClaimRunning=true; var cb0=$("claim-all"); if(cb0)cb0.disabled=true;
   var next=myScansCache.slice();
   (function step(){
-    if(!next.length){ listMyScans(); refresh(); return; }
+    if(!next.length){ myClaimRunning=false; var cb=$("claim-all"); if(cb)cb.disabled=false; listMyScans(); refresh(); return; }
     var r=next.shift();
     slClaimPreview(r.n).then(function(pv){
       if(!pv||!pv.open){ step(); return; }
@@ -2793,10 +2798,12 @@ guard("tx-free",function(){
   if(!needWallet())return;
   Promise.all([ethCall(ADDR.scan,SEL.mintOpen),ethCall(ADDR.scan,SEL.hasAgentId+aArg(account)),ethCall(ADDR.scan,SEL.currentDay)])
   .then(function(r){
+    if(!r[0]||!r[1]||!r[2]){ fb("A pre-flight read failed — try again in a moment.",false); return; }
     if(r[0]&&!wBool(r[0],0)){ fb("The Scan mint reads CLOSED on-chain right now — nothing to send.",false); return; }
     if(r[1]&&!wBool(r[1],0)){ fb("Your wallet holds no Binance Agent ID in the registry — the free lane would revert. The Pass lane (below) needs no Agent ID.",false); return; }
     var day=r[2]?wNum(r[2],0):0;
     return Promise.all([ethCall(ADDR.scan,SEL.freeUsed+uArg(day)+aArg(account)),ethCall(ADDR.scan,SEL.freeRemaining)]).then(function(r2){
+      if(!r2[0]||!r2[1]){ fb("A pre-flight read failed — try again in a moment.",false); return; }
       if(r2[0]&&wBool(r2[0],0)){ fb("You have already used today's free thread — it returns with the next day at 12:00 UTC.",false); return; }
       if(r2[1]&&wNum(r2[1],0)<=0){ fb("This phase's free quota (300) is full — a fresh 300 opens at the next 6-hour mark.",false); return; }
       sendTx(ADDR.scan,SEL.mintFree,0n,"mintFree() — your free Scan");
@@ -2806,6 +2813,7 @@ guard("tx-free",function(){
 guard("tx-paid",function(){
   if(!needWallet())return;
   ethCall(ADDR.scan,SEL.nextPaidPrice+aArg(account)).then(function(r){
+    if(!r){ fb("A pre-flight read failed — try again in a moment.",false); return; }
     var price=r?wBig(r,0):0n;
     if(price===0n){ fb("You are at the 10-per-day max for the free + paid lanes — the Pass lane adds one more today, and the burn lane (below) still resolves more, 50,000 LINT each.",false); return; }
     sendTx(ADDR.scan,SEL.mintPaid,price,"mintPaid() — one paid Scan at "+fmtBnb(price)+" BNB");
@@ -2814,9 +2822,11 @@ guard("tx-paid",function(){
 guard("tx-passlane",function(){
   if(!needWallet())return;
   Promise.all([ethCall(ADDR.pass,SEL.balanceOf+aArg(account)),ethCall(ADDR.scan,SEL.currentDay)]).then(function(r){
+    if(!r[0]||!r[1]){ fb("A pre-flight read failed — try again in a moment.",false); return; }
     var bal=r[0]?wNum(r[0],0):0, day=r[1]?wNum(r[1],0):0;
     if(bal<=0){ fb("You hold no Seolint Pass — buy one with the button beside this one first, then mint with it.",false); return; }
     return ethCall(ADDR.scan,SEL.passUsed+uArg(day)+aArg(account)).then(function(u){
+      if(!u){ fb("A pre-flight read failed — try again in a moment.",false); return; }
       if(u&&wBool(u,0)){ fb("Your Pass lane is already used today — it returns with the next day at 12:00 UTC.",false); return; }
       sendTx(ADDR.scan,SEL.mintWithPass,0n,"mintWithPass() — one Scan via your Pass");
     });

@@ -133,6 +133,12 @@ Single Scan:
   loop.
 - All figures above are final. $LINT supply is fixed at 10,000,000,000; the
   claim pool is 6,000,000,000 LINT held by the three claim contracts.
+- Live claim total (checked 2026-11-22 08:20 WIB): **3 Scans claimed** — Scan
+  Nº 57, 139, 219 (all Pearl Nº 1, non-Royal) — **180,000 LINT** paid out,
+  0.000831 BNB fees in Claim Nº 1. Verified two ways: the Scan contract's
+  `scanInfo().claimed` flag for all 428 Scans, and the claim-pool balances
+  (6B − pool). The web's Live panel shows this count live from the chain
+  ("Scans claimed: X of Y Scans"), refreshed every 5 minutes, 24 hours a day.
 - $LINT listing is planned for 30 November 2026, 19:00 UTC, on PancakeSwap (LINT/BNB),
   with an opening pool of 5 BNB + 1,000,000,000 LINT from the owner's
   reserve. Until then $LINT moves only through claims — there is no market

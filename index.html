@@ -607,6 +607,7 @@ footer.site{margin-top:96px;border-top:1px solid var(--line);padding:56px 0 48px
           <div><div class="v gold" id="lv-mint">—</div><div class="kk">Scan mint · Pass mint</div></div>
         </div>
         <p class="note" id="lv-claimed" style="margin:10px 0 0">Claimed so far: reading…</p>
+        <p class="note" id="lv-claimed-count" style="margin:4px 0 0">Scans claimed: counting…</p>
         <p class="feedback" id="live-status" aria-live="polite">Reading the chain…</p>
         <div class="tool-row" style="margin-top:10px"><button class="btn" id="live-refresh" type="button">Refresh now</button></div>
         <div class="wallet-row">
@@ -2598,6 +2599,36 @@ function slTotalMinted(){ return ethCall(ADDR.scan,SEL.totalMinted).then(functio
 window.__sl={ ready:false, scanInfo:slScanInfo, ownerOf:slOwnerOf, claimPreview:slClaimPreview, claimOpensAt:slClaimOpensAt, totalMinted:slTotalMinted,
   pearlNo:function(dayId){ return dayId-PEARL_EPOCH; } };
 
+/* ---------- claimed Scan count, live on-chain (scanInfo 1..totalMinted) ---------- */
+var claimedCountRun=0, claimedCountTimer=null;
+function refreshClaimedCount(){
+  var run=++claimedCountRun;
+  var el=$("lv-claimed-count"); if(el)el.textContent="Scans claimed: counting…";
+  return slTotalMinted().then(function(tm){
+    if(run!==claimedCountRun||!tm)return;
+    var total=tm, done=0, claimed=0, failed=0, batch=25;
+    function next(start){
+      if(run!==claimedCountRun)return Promise.resolve();
+      if(start>total)return Promise.resolve();
+      var ids=[]; for(var i=start;i<=Math.min(start+batch-1,total);i++)ids.push(i);
+      return Promise.all(ids.map(function(n){ return slScanInfo(n).catch(function(){ return null; }); })).then(function(infos){
+        if(run!==claimedCountRun)return;
+        infos.forEach(function(info){ if(!info)failed++; else if(info.claimed)claimed++; });
+        done+=infos.length;
+        if(el)el.textContent="Scans claimed: "+claimed+" of "+total+" · counting… ("+done+"/"+total+")";
+        return next(start+batch);
+      });
+    }
+    return next(1).then(function(){
+      if(run!==claimedCountRun)return;
+      if(el){
+        if(failed>0&&failed>total/10) el.textContent="Scans claimed: "+claimed+" (chain read incomplete — "+failed+" of "+total+" unread)";
+        else el.textContent="Scans claimed: "+claimed+" of "+total+" Scans · live on-chain · updates every 5 minutes";
+      }
+    });
+  }).catch(function(){ if(el&&run===claimedCountRun)el.textContent="Scans claimed: chain read failed — retrying"; });
+}
+
 /* ---------- live reads → the panel, the ledger, the chip, the timeline ---------- */
 var liveStatus=$("live-status");
 function refresh(){
@@ -2632,6 +2663,7 @@ function refresh(){
       document.querySelectorAll("#timeline .tl-step").forEach(function(c){ c.classList.toggle("now",c.getAttribute("data-phase")===letters[idx]); });
       setText("phase-now",letters[idx]);
       window.__sl.ready=true; window.__sl.day=day;
+      if(!claimedCountTimer){ refreshClaimedCount(); claimedCountTimer=setInterval(refreshClaimedCount,300000); }
       if(liveStatus)liveStatus.textContent="Live · BNB Chain"+(block?" · block "+fmtInt(block):"")+" · updated "+new Date().toLocaleTimeString("en-GB")+" · refreshes every minute";
       if(account)refreshMine();
     });
